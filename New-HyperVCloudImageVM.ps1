@@ -4,6 +4,8 @@
 .EXAMPLE
   PS C:\> .\New-HyperVCloudImageVM.ps1 -VMProcessorCount 2 -VMMemoryStartupBytes 2GB -VHDSizeBytes 60GB -VMName "azure-1" -ImageVersion "jammy-azure" -VMGeneration 2
   PS C:\> .\New-HyperVCloudImageVM.ps1 -VMProcessorCount 2 -VMMemoryStartupBytes 2GB -VHDSizeBytes 8GB -VMName "azure-2" -ImageVersion "13-azure" -VirtualSwitchName "SWBRIDGE" -VMGeneration 2 -VMMachine_StoragePath "D:\HyperV" -NetAddress 192.168.2.22/24 -NetGateway 192.168.2.1 -NameServers "192.168.2.1" -ShowSerialConsoleWindow -ShowVmConnectWindow
+  PS C:\> .\New-HyperVCloudImageVM.ps1 -VMProcessorCount 2 -VMMemoryStartupBytes 1GB -VHDSizeBytes 20GB -VMName "alpine-vm" -ImageVersion "3.22" -VMGeneration 2
+  PS C:\> .\New-HyperVCloudImageVM.ps1 -VMProcessorCount 1 -VMMemoryStartupBytes 512MB -VHDSizeBytes 10GB -VMName "alpine-tiny" -ImageVersion "3.22-tiny" -VMGeneration 2
   It should download cloud image and create VM, please be patient for first boot - it could take 10 minutes
   and requires network connection on VM
 .NOTES
@@ -18,6 +20,8 @@
   - https://gist.github.com/Informatic/0b6b24374b54d09c77b9d25595cdbd47
   - https://www.neowin.net/news/canonical--microsoft-make-azure-tailored-linux-kernel/
   - https://www.altaro.com/hyper-v/powershell-script-change-advanced-settings-hyper-v-virtual-machines/
+  - https://alpinelinux.org/cloud/
+  - https://gitlab.alpinelinux.org/alpine/cloud/alpine-cloud-images
 
   Recommended: choco install putty -y
 #>
@@ -382,6 +386,75 @@ Switch ($ImageVersion) {
     $ImageManifestUrl = "$($ImageUrlRoot)$($ImageFileName).json"
     break
   }
+  # Alpine Linux Support
+  { "3.22", "alpine-3.22" -eq $_ } {
+    $ImageOS = "alpine"
+    $ImageVersionName = "3.22"
+    $ImageVersion = "3.22"
+    $ImageRelease = "v3.22" # Use versioned release path
+    # https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/cloud/generic_alpine-3.22.1-x86_64-uefi-cloudinit-r0.qcow2
+    $ImageBaseUrl = "https://dl-cdn.alpinelinux.org/alpine"
+    $ImageUrlRoot = "$ImageBaseUrl/$ImageRelease/releases/cloud/"
+    $ImageFileName = "generic_alpine-$ImageVersionName.1-x86_64-uefi-cloudinit-r0" # Generic format for Hyper-V UEFI
+    $ImageFileExtension = "qcow2"
+    # Alpine uses individual .sha512 files for each image
+    $ImageHashFileName = "$ImageFileName.$ImageFileExtension.sha512"
+    $ImageManifestUrl = "$($ImageUrlRoot)$($ImageFileName).yaml"
+    $GuestAdminUsername = "alpine" # Alpine default user
+    $ImageSupportsSecureBoot = $false
+    break
+  }
+  { "3.22-tiny", "alpine-3.22-tiny" -eq $_ } {
+    $ImageOS = "alpine"
+    $ImageVersionName = "3.22"
+    $ImageVersion = "3.22-tiny"
+    $ImageRelease = "v3.22" # Use versioned release path
+    # https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/cloud/generic_alpine-3.22.1-x86_64-uefi-tiny-r0.qcow2
+    $ImageBaseUrl = "https://dl-cdn.alpinelinux.org/alpine"
+    $ImageUrlRoot = "$ImageBaseUrl/$ImageRelease/releases/cloud/"
+    $ImageFileName = "generic_alpine-$ImageVersionName.1-x86_64-uefi-tiny-r0" # Generic tiny format
+    $ImageFileExtension = "qcow2"
+    # Alpine uses individual .sha512 files for each image
+    $ImageHashFileName = "$ImageFileName.$ImageFileExtension.sha512"
+    $ImageManifestUrl = "$($ImageUrlRoot)$($ImageFileName).yaml"
+    $GuestAdminUsername = "alpine" # Alpine default user
+    $ImageSupportsSecureBoot = $false
+    break
+  }
+  { "3.21", "alpine-3.21" -eq $_ } {
+    $ImageOS = "alpine"
+    $ImageVersionName = "3.21"
+    $ImageVersion = "3.21"
+    $ImageRelease = "v3.21" # Use versioned release for older versions
+    # https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/cloud/generic_alpine-3.21.4-x86_64-uefi-cloudinit-r0.qcow2
+    $ImageBaseUrl = "https://dl-cdn.alpinelinux.org/alpine"
+    $ImageUrlRoot = "$ImageBaseUrl/$ImageRelease/releases/cloud/"
+    $ImageFileName = "generic_alpine-$ImageVersionName.4-x86_64-uefi-cloudinit-r0" # Generic format for Hyper-V UEFI
+    $ImageFileExtension = "qcow2"
+    # Alpine uses individual .sha512 files for each image
+    $ImageHashFileName = "$ImageFileName.$ImageFileExtension.sha512"
+    $ImageManifestUrl = "$($ImageUrlRoot)$($ImageFileName).yaml"
+    $GuestAdminUsername = "alpine" # Alpine default user
+    $ImageSupportsSecureBoot = $false
+    break
+  }
+  { "3.20", "alpine-3.20" -eq $_ } {
+    $ImageOS = "alpine"
+    $ImageVersionName = "3.20"
+    $ImageVersion = "3.20"
+    $ImageRelease = "v3.20" # Use versioned release for older versions
+    # https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/cloud/generic_alpine-3.20.7-x86_64-uefi-cloudinit-r0.qcow2
+    $ImageBaseUrl = "https://dl-cdn.alpinelinux.org/alpine"
+    $ImageUrlRoot = "$ImageBaseUrl/$ImageRelease/releases/cloud/"
+    $ImageFileName = "generic_alpine-$ImageVersionName.7-x86_64-uefi-cloudinit-r0" # Generic format for Hyper-V UEFI
+    $ImageFileExtension = "qcow2"
+    # Alpine uses individual .sha512 files for each image
+    $ImageHashFileName = "$ImageFileName.$ImageFileExtension.sha512"
+    $ImageManifestUrl = "$($ImageUrlRoot)$($ImageFileName).yaml"
+    $GuestAdminUsername = "alpine" # Alpine default user
+    $ImageSupportsSecureBoot = $false
+    break
+  }
   default {throw "Image version $_ is not supported."}
 }
 
@@ -690,11 +763,20 @@ elseif (($ImageOS -eq "ubuntu")) {
 "  - linux-tools-virtual
   - linux-cloud-tools-virtual
   - linux-azure"
+}
+elseif ($ImageOS -eq "alpine") {
+# Alpine Linux packages
+"  - bash
+  - sudo
+  - openssh
+  - curl
+  - wget"
 })
-  - eject
-  - console-setup
-  - keyboard-configuration
+$(if ($ImageOS -ne "alpine") {"  - eject"})
+$(if ($ImageOS -ne "alpine") {"  - console-setup"})
+$(if ($ImageOS -ne "alpine") {"  - keyboard-configuration"})
   # extra
+$(if ($ImageOS -eq "alpine") {"  - bash" })
   - zsh
   - git
   - curl
@@ -703,8 +785,8 @@ elseif (($ImageOS -eq "ubuntu")) {
   - htop
   - screen
   - figlet
-  - neovim
-  - net-tools
+$(if ($ImageOS -eq "alpine") {"  - vim" } else {"  - neovim"})
+$(if ($ImageOS -ne "alpine") {"  - net-tools"})
   # desktop
 $(if ($PreInstallGnomeDesktop) { "
   - ubuntu-desktop
@@ -713,10 +795,11 @@ $(if ($PreInstallGnomeDesktop) { "
 # documented keyboard option, but not implemented ?
 # https://cloudinit.readthedocs.io/en/latest/topics/modules.html#keyboard
 # https://github.com/sulmone/X11/blob/59029dc09211926a5c95ff1dd2b828574fefcde6/share/X11/xkb/rules/xorg.lst#L181
-keyboard:
-  layout: $KeyboardLayout
-$(if (-not [string]::IsNullOrEmpty($KeyboardModel)) {"  model: $KeyboardModel"})
-$(if (-not [string]::IsNullOrEmpty($KeyboardOptions)) {"  options: $KeyboardOptions"})
+$(if ($ImageOS -ne "alpine") {"keyboard:
+  layout: $KeyboardLayout"
+if (-not [string]::IsNullOrEmpty($KeyboardModel)) {"  model: $KeyboardModel"}
+if (-not [string]::IsNullOrEmpty($KeyboardOptions)) {"  options: $KeyboardOptions"}
+})
 
 # https://learn.microsoft.com/en-us/azure/virtual-machines/linux/cloudinit-add-user#add-a-user-to-a-vm-with-cloud-init
 
@@ -724,8 +807,8 @@ users:
   - default
   - name: $($GuestAdminUsername)
     no_user_group: true
-    groups: [sudo]
-    shell: /bin/bash
+    groups: [$(if ($ImageOS -eq "alpine") {"wheel"} else {"sudo"})]
+    shell: $(if ($ImageOS -eq "alpine") {"/bin/ash"} else {"/bin/bash"})
     sudo: ALL=(ALL) NOPASSWD:ALL
     lock_passwd: false
     plain_text_passwd: $($GuestAdminPassword)
@@ -749,6 +832,10 @@ ssh_pwauth: true      # true: allow login with password; else only with setup pu
 $(if ($NetAutoconfig -eq $true) { "#" })bootcmd:
 $(if ($NetAutoconfig -eq $true) { "#" })  - [ cloud-init-per, once, fix-dhcp, sh, -c, "if test -f /etc/dhcp/dhclient.conf; then sed -e 's/#timeout 60;/timeout 1;/g' -i /etc/dhcp/dhclient.conf; fi" ]
 runcmd:
+$(if ($ImageOS -eq "alpine") {
+"  # Alpine keyboard layout setup
+  - [ setup-keymap, $KeyboardLayout ]"
+})
 $(if (($NetAutoconfig -eq $false) -and ($NetConfigType -ieq "ENI-file")) {
 "  # maybe condition OS based for Debian only and not ENI-file based?
   # Comment out cloud-init based dhcp configuration for $NetInterface
@@ -761,20 +848,27 @@ $(if (($NetAutoconfig -eq $false) -and ($NetConfigType -ieq "ENI-file")) {
   - [ sh, -c, "if test -b /dev/sr0; then eject /dev/sr0; fi" ]
 $(if ($ImageTypeAzure) { "
     # dont start waagent service since it useful only for azure/scvmm
-  - [ systemctl, stop, walinuxagent.service]
-  - [ systemctl, disable, walinuxagent.service]
+$(if ($ImageOS -eq 'alpine') {
+'  - [ rc-service, walinuxagent, stop]
+  - [ rc-update, del, walinuxagent]'
+} else {
+'  - [ systemctl, stop, walinuxagent.service]
+  - [ systemctl, disable, walinuxagent.service]'
+})
 "})  # disable cloud init on next boot (https://cloudinit.readthedocs.io/en/latest/topics/boot.html, https://askubuntu.com/a/1047618)
   - [ sh, -c, touch /etc/cloud/cloud-init.disabled ]
-  # set locale
-  # cloud-init Bug 21.4.1: locale update prepends "LANG=" like in
+$(if ($ImageOS -ne "alpine") {
+"  # set locale
+  # cloud-init Bug 21.4.1: locale update prepends ""LANG="" like in
   # /etc/defaults/locale set and results into error
-  - [ locale-gen, "$($Locale).UTF-8" ]
-  - [ update-locale, "$($Locale).UTF-8" ]
+  - [ locale-gen, ""$($Locale).UTF-8"" ]
+  - [ update-locale, ""$($Locale).UTF-8"" ]
   # documented keyboard option, but not implemented ?
   # change keyboard layout, src: https://askubuntu.com/a/784816
-  - [ sh, -c, sed -i 's/XKBLAYOUT=\"\w*"/XKBLAYOUT=\"'$($KeyboardLayout)'\"/g' /etc/default/keyboard ]
+  - [ sh, -c, sed -i 's/XKBLAYOUT=\""\\w*\""/XKBLAYOUT=\""'$($KeyboardLayout)'\""/g' /etc/default/keyboard ]"
+})
   - [ sh , -c , chsh -s /bin/zsh $($GuestAdminUsername) ]
-  - [ sh , -c , update-alternatives --set vim /usr/bin/nvim ]
+$(if ($ImageOS -ne "alpine") {"  - [ sh , -c , update-alternatives --set vim /usr/bin/nvim ]"})
   - curl -s https://install.zerotier.com | sudo bash
   # - runuser -l $($GuestAdminUsername) -c 'sh -c "`$(curl -fsSL https://raw.githubusercontent.com/coreycole/oh-my-zsh/master/tools/install.sh)"' 
   - git clone https://mirror.nju.edu.cn/git/ohmyzsh.git /home/$($GuestAdminUsername)/.oh-my-zsh
@@ -789,9 +883,15 @@ $(if ($ImageTypeAzure) { "
   - echo "source ~/.profile" >> /home/$($GuestAdminUsername)/.zshrc
 $(if ($PreInstallDocker) { "
   # docker ce
-  - export DOWNLOAD_URL='https://mirror.nju.edu.cn/docker-ce'
+$(if ($ImageOS -eq 'alpine') {
+"  - apk add docker
+  - rc-update add docker default
+  - rc-service docker start"
+} else {
+"  - export DOWNLOAD_URL='https://mirror.nju.edu.cn/docker-ce'
   # original: https://get.docker.com/
-  - wget -O- https://cdn.jsdelivr.net/gh/docker/docker-install/install.sh | sh 
+  - wget -O- https://cdn.jsdelivr.net/gh/docker/docker-install/install.sh | sh"
+})
   - usermod -aG docker $($GuestAdminUsername)
   - mkdir -p /home/$($GuestAdminUsername)/stacks
 " })
@@ -1063,7 +1163,16 @@ if (!(test-path "$($ImageCachePath)\$($ImageOS)-$($stamp).$($ImageFileExtension)
       }
       default {throw "$ImageHashPath not supported."}
     }
-    if (($hashSums | Select-String -pattern $fileHash.Hash -SimpleMatch).Count -eq 0) {throw "File hash check failed"}
+    
+    # Handle different hash file formats
+    if ($ImageHashPath.EndsWith(".sha512")) {
+      # Alpine uses individual .sha512 files with format: "hash  filename"
+      $expectedHash = ($hashSums.Split()[0]).ToUpper()
+      if ($fileHash.Hash -ne $expectedHash) {throw "File hash check failed. Expected: $expectedHash, Actual: $($fileHash.Hash)"}
+    } else {
+      # Ubuntu/Debian use multi-file hash files
+      if (($hashSums | Select-String -pattern $fileHash.Hash -SimpleMatch).Count -eq 0) {throw "File hash check failed"}
+    }
     Write-Verbose $(Get-Date)
     Write-Host -ForegroundColor Green " Done."
 
@@ -1094,13 +1203,15 @@ if (!(test-path "$($ImageCachePath)\$($ImageOS)-$($stamp).vhd")) {
         -RedirectStandardOutput "$($tempPath)\bsdtar.log"
     } elseif ($ImageFileExtension.EndsWith("img")) {
       Write-Verbose 'No need for archive extracting'
+    } elseif ($ImageFileExtension.EndsWith("qcow2")) {
+      Write-Verbose 'No need for archive extracting for qcow2 format'
     } else {
       Write-Warning "Unsupported image in archive"
       exit 1
     }
 
     # rename bionic-server-cloudimg-amd64.vhd (or however they pack it) to $ImageFileName.vhd
-    $fileExpanded = Get-ChildItem "$($ImageCachePath)\*.vhd","$($ImageCachePath)\*.vhdx","$($ImageCachePath)\*.raw","$($ImageCachePath)\*.img" -File | Sort-Object LastWriteTime | Select-Object -last 1
+    $fileExpanded = Get-ChildItem "$($ImageCachePath)\*.vhd","$($ImageCachePath)\*.vhdx","$($ImageCachePath)\*.raw","$($ImageCachePath)\*.img","$($ImageCachePath)\*.qcow2" -File | Sort-Object LastWriteTime | Select-Object -last 1
     Write-Verbose "Expanded file name: $fileExpanded"
     if ($fileExpanded -like "*.vhd") {
       Rename-Item -path $fileExpanded -newname "$ImageFileName.vhd"
@@ -1116,6 +1227,14 @@ if (!(test-path "$($ImageCachePath)\$($ImageOS)-$($stamp).vhd")) {
       Write-Host "qemu-img info for source untouched cloud image: "
       & $qemuImgPath info "$fileExpanded"
       Write-Verbose "qemu-img convert to vhd"
+      Write-Verbose "$qemuImgPath convert -f qcow2 $fileExpanded -O vpc $($ImageCachePath)\$ImageFileName.vhd"
+      & $qemuImgPath convert -f qcow2 "$fileExpanded" -O vpc "$($ImageCachePath)\$($ImageFileName).vhd"
+      # remove source image after conversion
+      Remove-Item "$fileExpanded" -force
+    } elseif ($fileExpanded -like "*.qcow2") {
+      Write-Host "qemu-img info for source untouched cloud image: "
+      & $qemuImgPath info "$fileExpanded"
+      Write-Verbose "qemu-img convert qcow2 to vhd"
       Write-Verbose "$qemuImgPath convert -f qcow2 $fileExpanded -O vpc $($ImageCachePath)\$ImageFileName.vhd"
       & $qemuImgPath convert -f qcow2 "$fileExpanded" -O vpc "$($ImageCachePath)\$($ImageFileName).vhd"
       # remove source image after conversion

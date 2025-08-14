@@ -11,12 +11,26 @@
 
 ## Example usage
 ```powershell
+# Ubuntu example
 .\New-HyperVCloudImageVM.ps1 -VMProcessorCount 2 -VMMemoryStartupBytes 2GB -VHDSizeBytes 60GB -VMName "ubuntu-1" -ImageVersion "24.04" -VMGeneration 2 -ShowSerialConsoleWindow -KeyboardLayout en -ShowVmConnectWindow -VMMachine_StoragePath "$env:ProgramData\hyperv-vm-provisioning"
+
+# Alpine Linux example (standard)
+.\New-HyperVCloudImageVM.ps1 -VMProcessorCount 2 -VMMemoryStartupBytes 1GB -VHDSizeBytes 20GB -VMName "alpine-vm" -ImageVersion "3.22" -VMGeneration 2 -ShowSerialConsoleWindow -KeyboardLayout en
+
+# Alpine Linux example (tiny - minimal footprint)
+.\New-HyperVCloudImageVM.ps1 -VMProcessorCount 1 -VMMemoryStartupBytes 512MB -VHDSizeBytes 10GB -VMName "alpine-tiny" -ImageVersion "3.22-tiny" -VMGeneration 2
 ```
 
 Parameter `ImageVersion` accepts the following values:
- - Ubuntu: `"18.04"`, `"20.04"`, `"22.04"`, `"22.04-azure"`, `"24.04"`, `"24.04-azure"`
- - Debian: `"10"`, `"11"`, `"12"`
+ - Ubuntu: `"18.04"`, `"20.04"`, `"22.04"`, `"22.04-azure"`, `"24.04"`, `"24.04-azure"`, `"25.04"`, `"25.04-azure"`
+ - Debian: `"10"`, `"11"`, `"12"`, `"13-azure"`
+ - Alpine Linux: `"3.22"`, `"3.22-tiny"`, `"3.21"`, `"3.20"`
+
+**Alpine Linux Notes:**
+- Alpine images use the `alpine` user by default (password: `Passw0rd`)
+- Alpine uses `apk` package manager and OpenRC init system
+- Tiny images are minimal versions with smaller footprint
+- All Alpine images use NoCloud datasource and support cloud-init
 
 Remark/Disclaimer: Azure image types by default supports `DataSourceAzure` cloud-init type which expects Azure environment. Since we are not emulating Azure cloud-init environment the only way to use those images is to converting those images to `NoCloud` datasource - this requires at least Windows 11 build 22000 because it uses wsl --mount (see [Convert-VHDToNoCloud.ps1](Convert-VHDToNoCloud.ps1)).
 
