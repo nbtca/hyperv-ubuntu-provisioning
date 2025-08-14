@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Provision Cloud images on Hyper-V
 .EXAMPLE
@@ -72,17 +72,20 @@ param(
   [string] $CloudInitPowerState = "reboot", # poweroff, halt, or reboot , https://cloudinit.readthedocs.io/en/latest/reference/modules.html#power-state-change
   [string] $CustomUserDataYamlFile,
   [string] $GuestAdminUsername = "admin",
+  [string] $LOGO = "",
   [string] $GuestAdminPassword = "Passw0rd",
   [string] $GuestAdminSshPubKey,
   [string] $GuestAdminSshPubKeyFile,
   [string] $ImageVersion = "22.04", # $ImageName ="focal" # 20.04 LTS , $ImageName="bionic" # 18.04 LTS
   [string] $ImageRelease = "release", # default option is get latest but could be fixed to some specific version for example "release-20210413"
-  [string] $ImageBaseUrl = "http://cloud-images.ubuntu.com/releases", # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+  [string] $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases", # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
   [bool] $BaseImageCheckForUpdate = $true, # check for newer image at Distro cloud-images site
   [bool] $BaseImageCleanup = $true, # delete old vhd image. Set to false if using (TODO) differencing VHD
   [switch] $ShowSerialConsoleWindow = $false,
   [switch] $ShowVmConnectWindow = $false,
-  [switch] $Force = $false
+  [switch] $Force = $false,
+  [switch] $PreInstallDocker = $false,
+  [switch] $PreInstallGnomeDesktop = $false
 )
 
 [System.Threading.Thread]::CurrentThread.CurrentUICulture = "en-US"
@@ -149,8 +152,26 @@ function cleanupFile ([string]$file) {
   }
 }
 
+# Helper function for set file attribute to not compressed
+function insureFileNotCompressed([string]$file) {
+  if (Test-Path $file) {
+    $fileAttributes = Get-Item $file | Select-Object -ExpandProperty Attributes
+    if ($fileAttributes -band [System.IO.FileAttributes]::Compressed) {
+      Write-Verbose "File is compressed: $file"
+      Write-Verbose "Removing compression attribute from file: $file"
+      compact.exe /u "$file"
+    }
+  }
+  else {
+    Write-Output "File does not exist: $file"
+  }
+}
 # set system wide place to put all data created by the script
-$dataPath = "$env:ProgramData\hyperv-vm-provisioning"
+# $dataPath = "$env:ProgramData\hyperv-vm-provisioning"
+
+$dataPath = Join-Path $PSScriptRoot "data"
+if (!(test-path $dataPath)) { mkdir -Path $dataPath | out-null }
+# "$env:ProgramData\hyperv-vm-provisioning"
 $cachePath = "$dataPath\cache"
 if (!(test-path $cachePath)) {mkdir -Path $cachePath | out-null}
 Write-Verbose "Using cache path: $cachePath"
@@ -181,7 +202,7 @@ Switch ($ImageVersion) {
     $ImageVersionName = "bionic"
     $ImageVersion = "18.04"
     $ImageRelease = "release" # default option is get latest but could be fixed to some specific version for example "release-20210413"
-    $ImageBaseUrl = "http://cloud-images.ubuntu.com/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+    $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
     $ImageUrlRoot = "$ImageBaseUrl/$ImageVersionName/$ImageRelease/" # latest
     $ImageFileName = "$ImageOS-$ImageVersion-server-cloudimg-amd64"
     $ImageFileExtension = "img"
@@ -195,7 +216,7 @@ Switch ($ImageVersion) {
     $ImageVersionName = "focal"
     $ImageVersion = "20.04"
     $ImageRelease = "release" # default option is get latest but could be fixed to some specific version for example "release-20210413"
-    $ImageBaseUrl = "http://cloud-images.ubuntu.com/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+    $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
     $ImageUrlRoot = "$ImageBaseUrl/$ImageVersionName/$ImageRelease/" # latest
     $ImageFileName = "$ImageOS-$ImageVersion-server-cloudimg-amd64"
     $ImageFileExtension = "img"
@@ -209,7 +230,7 @@ Switch ($ImageVersion) {
     $ImageVersionName = "jammy"
     $ImageVersion = "22.04"
     $ImageRelease = "release" # default option is get latest but could be fixed to some specific version for example "release-20210413"
-    $ImageBaseUrl = "http://cloud-images.ubuntu.com/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+    $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
     $ImageUrlRoot = "$ImageBaseUrl/$ImageVersionName/$ImageRelease/" # latest
     $ImageFileName = "$ImageOS-$ImageVersion-server-cloudimg-amd64"
     $ImageFileExtension = "img"
@@ -226,7 +247,7 @@ Switch ($ImageVersion) {
     #$ImageVersionName = "jammy"
     $ImageRelease = "release" # default option is get latest but could be fixed to some specific version for example "release-20210413"
     # https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64-azure.vhd.tar.gz
-    $ImageBaseUrl = "http://cloud-images.ubuntu.com/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+    $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
     $ImageUrlRoot = "$ImageBaseUrl/jammy/$ImageRelease/" # latest
     $ImageFileName = "$ImageOS-22.04-server-cloudimg-amd64-azure" # should contain "vhd.*" version
     $ImageFileExtension = "vhd.tar.gz" # or "vhd.zip" on older releases
@@ -240,7 +261,7 @@ Switch ($ImageVersion) {
     $ImageVersionName = "noble"
     $ImageVersion = "24.04"
     $ImageRelease = "release" # default option is get latest but could be fixed to some specific version for example "release-20210413"
-    $ImageBaseUrl = "http://cloud-images.ubuntu.com/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+    $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
     $ImageUrlRoot = "$ImageBaseUrl/$ImageVersionName/$ImageRelease/" # latest
     $ImageFileName = "$ImageOS-$ImageVersion-server-cloudimg-amd64"
     $ImageFileExtension = "img"
@@ -257,9 +278,40 @@ Switch ($ImageVersion) {
     $ImageVersionName = "noble"
     $ImageRelease = "release" # default option is get latest but could be fixed to some specific version for example "release-20210413"
     # https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64-azure.vhd.tar.gz
-    $ImageBaseUrl = "http://cloud-images.ubuntu.com/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+    $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
     $ImageUrlRoot = "$ImageBaseUrl/noble/$ImageRelease/" # latest
     $ImageFileName = "$ImageOS-24.04-server-cloudimg-amd64-azure" # should contain "vhd.*" version
+    $ImageFileExtension = "vhd.tar.gz" # or "vhd.zip" on older releases
+    # Manifest file is used for version check based on last modified HTTP header
+    $ImageHashFileName = "SHA256SUMS"
+    $ImageManifestUrl = "$($ImageUrlRoot)$($ImageFileName).vhd.manifest"
+    break
+  }
+  { "25.04", "plucky" -eq $_ } {
+    $ImageOS = "ubuntu"
+    $ImageVersionName = "plucky"
+    $ImageVersion = "25.04"
+    $ImageRelease = "release" # default option is get latest but could be fixed to some specific version for example "release-20210413"
+    $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+    $ImageUrlRoot = "$ImageBaseUrl/$ImageVersionName/$ImageRelease/" # latest
+    $ImageFileName = "$ImageOS-$ImageVersion-server-cloudimg-amd64"
+    $ImageFileExtension = "img"
+    # Manifest file is used for version check based on last modified HTTP header
+    $ImageHashFileName = "SHA256SUMS"
+    $ImageManifestUrl = "$($ImageUrlRoot)$($ImageFileName).manifest"
+    break
+  }
+  { "25.04-azure", "plucky-azure" -eq $_ } {
+    $ImageTypeAzure = $true
+    $ConvertImageToNoCloud = $true
+    $ImageOS = "ubuntu"
+    $ImageVersion = "25.04-azure"
+    $ImageVersionName = "plucky"
+    $ImageRelease = "release" # default option is get latest but could be fixed to some specific version for example "release-20210413"
+    # https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64-azure.vhd.tar.gz
+    $ImageBaseUrl = "https://mirror.nju.edu.cn/ubuntu-cloud-images/releases" # alternative https://mirror.scaleuptech.com/ubuntu-cloud-images/releases
+    $ImageUrlRoot = "$ImageBaseUrl/$ImageVersionName/$ImageRelease/" # latest
+    $ImageFileName = "$ImageOS-25.04-server-cloudimg-amd64-azure" # should contain "vhd.*" version
     $ImageFileExtension = "vhd.tar.gz" # or "vhd.zip" on older releases
     # Manifest file is used for version check based on last modified HTTP header
     $ImageHashFileName = "SHA256SUMS"
@@ -550,6 +602,10 @@ if ($null -ne $network_write_files) {
   Write-Verbose ""
 }
 
+if ("" -eq $LOGO) { 
+  $LOGO = $VMName.ToUpper()
+}
+
 # userdata for cloud-init, https://cloudinit.readthedocs.io/en/latest/topics/examples.html
 $userdata = @"
 #cloud-config
@@ -571,7 +627,54 @@ growpart:
 apt:
 #  http_proxy: http://host:port
 #  https_proxy: http://host:port
-  preserve_sources_list: true
+  preserve_sources_list: false
+  # mirror in china
+  primary:
+    # arches is list of architectures the following config applies to
+    # the special keyword "default" applies to any architecture not explicitly
+    # listed.
+    - arches: [amd64, i386, default]
+      # uri is just defining the target as-is
+      uri: https://mirror.nju.edu.cn/$($ImageOS)
+      #
+      # via search one can define lists that are tried one by one.
+      # The first with a working DNS resolution (or if it is an IP) will be
+      # picked. That way one can keep one configuration for multiple
+      # subenvironments that select the working one.
+      search:
+        - https://mirrors.sustech.edu.cn/$($ImageOS)
+        - https://mirrors.tuna.tsinghua.edu.cn/$($ImageOS)
+        - https://mirror.nju.edu.cn/$($ImageOS)
+      # if no mirror is provided by uri or search but 'search_dns' is
+      # true, then search for dns names '<distro>-mirror' in each of
+      # - fqdn of this host per cloud metadata
+      # - localdomain
+      # - no domain (which would search domains listed in /etc/resolv.conf)
+      # If there is a dns entry for <distro>-mirror, then it is assumed that
+      # there is a distro mirror at http://<distro>-mirror.<domain>/<distro>
+      #
+      # That gives the cloud provider the opportunity to set mirrors of a distro
+      # up and expose them only by creating dns entries.
+      #
+      # if none of that is found, then the default distro mirror is used
+      search_dns: false
+      #
+      # If multiple of a category are given
+      #   1. uri
+      #   2. search
+      #   3. search_dns
+      # the first defining a valid mirror wins (in the order as defined here,
+      # not the order as listed in the config).
+      #
+      # Additionally, if the repository requires a custom signing key, it can be
+      # specified via the same fields as for custom sources:
+      #   'keyid': providing a key to import via shortid or fingerprint
+      #   'key': providing a raw PGP key
+      #   'keyserver': specify an alternate keyserver to pull keys from that
+      #                were specified by keyid
+  security:
+    - uri: $(if ($ImageOS -eq "debian") {"https://security.debian.org/debian-security"} elseif ($ImageOS -eq "ubuntu") {"http://security.ubuntu.com/ubuntu"})
+      arches: [default]
 
 package_update: true
 package_upgrade: true
@@ -591,7 +694,22 @@ elseif (($ImageOS -eq "ubuntu")) {
   - eject
   - console-setup
   - keyboard-configuration
-
+  # extra
+  - zsh
+  - git
+  - curl
+  - wget
+  - tmux
+  - htop
+  - screen
+  - figlet
+  - neovim
+  - net-tools
+  # desktop
+$(if ($PreInstallGnomeDesktop) { "
+  - ubuntu-desktop
+  - gdm3
+" })
 # documented keyboard option, but not implemented ?
 # https://cloudinit.readthedocs.io/en/latest/topics/modules.html#keyboard
 # https://github.com/sulmone/X11/blob/59029dc09211926a5c95ff1dd2b828574fefcde6/share/X11/xkb/rules/xorg.lst#L181
@@ -611,7 +729,6 @@ users:
     sudo: ALL=(ALL) NOPASSWD:ALL
     lock_passwd: false
     plain_text_passwd: $($GuestAdminPassword)
-    lock_passwd: false
 $(if (-not [string]::IsNullOrEmpty($GuestAdminSshPubKey)) {
 "    ssh_authorized_keys:
     - $GuestAdminSshPubKey
@@ -656,8 +773,40 @@ $(if ($ImageTypeAzure) { "
   # documented keyboard option, but not implemented ?
   # change keyboard layout, src: https://askubuntu.com/a/784816
   - [ sh, -c, sed -i 's/XKBLAYOUT=\"\w*"/XKBLAYOUT=\"'$($KeyboardLayout)'\"/g' /etc/default/keyboard ]
+  - [ sh , -c , chsh -s /bin/zsh $($GuestAdminUsername) ]
+  - [ sh , -c , update-alternatives --set vim /usr/bin/nvim ]
+  - curl -s https://install.zerotier.com | sudo bash
+  # - runuser -l $($GuestAdminUsername) -c 'sh -c "`$(curl -fsSL https://raw.githubusercontent.com/coreycole/oh-my-zsh/master/tools/install.sh)"' 
+  - git clone https://mirror.nju.edu.cn/git/ohmyzsh.git /home/$($GuestAdminUsername)/.oh-my-zsh
+  - cp /home/$($GuestAdminUsername)/.oh-my-zsh/templates/zshrc.zsh-template /home/$($GuestAdminUsername)/.zshrc
+  - chsh -s `$(which zsh) $($GuestAdminUsername)
+  - fgGreen='%{`$fg[green]%}'
+  - fgCyan='%{`$fg[cyan]%}'
+  - fgReset='%{`$reset_color%}'
+  - retStatus='`${ret_status}'
+  - gitInfo='`$(git_prompt_info)'
+  - runuser -l $($GuestAdminUsername) -c "echo export PROMPT=\''`${fgGreen}%n@%m`${fgReset} `${retStatus} `${fgCyan}%/`${fgReset} `${gitInfo}'\'" >> /home/$($GuestAdminUsername)/.zshrc
+  - echo "source ~/.profile" >> /home/$($GuestAdminUsername)/.zshrc
+$(if ($PreInstallDocker) { "
+  # docker ce
+  - export DOWNLOAD_URL='https://mirror.nju.edu.cn/docker-ce'
+  # original: https://get.docker.com/
+  - wget -O- https://cdn.jsdelivr.net/gh/docker/docker-install/install.sh | sh 
+  - usermod -aG docker $($GuestAdminUsername)
+  - mkdir -p /home/$($GuestAdminUsername)/stacks
+" })
+$(if ($PreInstallGnomeDesktop) { "
+  - runuser -l $($GuestAdminUsername) -c 'dpkg-reconfigure gdm3'
+  - runuser -l $($GuestAdminUsername) -c 'systemctl set-default graphical.target'
+  - runuser -l $($GuestAdminUsername) -c 'systemctl enable gdm3'
+" })
 
 write_files:
+  - content: |
+      #!/bin/sh
+      figlet -f lean "$($LOGO)" | tr ' _/' ' ||'
+    path: /etc/update-motd.d/11-logo
+    permissions: "0755"
   # hyperv-daemons package in mosts distros is missing this file and spamming syslog:
   # https://github.com/torvalds/linux/blob/master/tools/hv/hv_get_dns_info.sh
   - content: |
@@ -854,7 +1003,6 @@ if (test-path $BaseImageStampFile) {
 }
 if ($BaseImageCheckForUpdate -or ($stamp -eq '')) {
   $url = $ImageManifestUrl
-
   try {
     $lastModified = (Invoke-WebRequest -TimeoutSec 12 -UseBasicParsing "$url").Headers.'Last-Modified'
     $stamp=[DateTime]::Parse($lastModified).ToUniversalTime().ToString("yyyyMMddHHmmss")
@@ -980,6 +1128,7 @@ if (!(test-path "$($ImageCachePath)\$($ImageOS)-$($stamp).vhd")) {
 
     Write-Host 'Convert VHD fixed to VHD dynamic...' -NoNewline
     try {
+      insureFileNotCompressed "$($ImageCachePath)\$ImageFileName.vhd"
       Convert-VHD -Path "$($ImageCachePath)\$ImageFileName.vhd" -DestinationPath "$($ImageCachePath)\$($ImageOS)-$($stamp).vhd" -VHDType Dynamic -DeleteSource
       Write-Host -ForegroundColor Green " Done."
     } catch {
@@ -1002,7 +1151,7 @@ if (!(test-path "$($ImageCachePath)\$($ImageOS)-$($stamp).vhd")) {
       Write-Verbose "cache folder: about to delete all but txt and vhd files"
       Get-ChildItem "$($ImageCachePath)" -Exclude @("*.txt","*.vhd") | Remove-Item -Force
     }
-
+    insureFileNotCompressed "$($ImageCachePath)\$($ImageOS)-$($stamp).vhd"
     # since VHD's are sitting in the cache lets make them as small as posible
     & "$PSScriptRoot\Compact-VHD.ps1" -Path "$($ImageCachePath)\$($ImageOS)-$($stamp).vhd"
 
