@@ -787,11 +787,20 @@ $(if ($ImageTypeAzure) { "
   - gitInfo='`$(git_prompt_info)'
   - runuser -l $($GuestAdminUsername) -c "echo export PROMPT=\''`${fgGreen}%n@%m`${fgReset} `${retStatus} `${fgCyan}%/`${fgReset} `${gitInfo}'\'" >> /home/$($GuestAdminUsername)/.zshrc
   - echo "source ~/.profile" >> /home/$($GuestAdminUsername)/.zshrc
+  # Install zsh plugins
+  - git clone https://mirrors.nju.edu.cn/git/zsh-autosuggestions.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-autosuggestions
+  - git clone https://mirrors.nju.edu.cn/git/zsh-syntax-highlighting.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting
+  - git clone https://mirrors.nju.edu.cn/git/zsh-autocomplete.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-autocomplete
+  - chown -R $($GuestAdminUsername):$($GuestAdminUsername) /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins
+  - sed -i 's/plugins=(git)/plugins=(git zsh-autosuggestions zsh-syntax-highlighting zsh-autocomplete)/g' /home/$($GuestAdminUsername)/.zshrc
+  # https://mirrors.nju.edu.cn/git/zsh-autocomplete.git
+  # https://mirrors.nju.edu.cn/git/zsh-autosuggestions.git
+  # https://mirrors.nju.edu.cn/git/zsh-syntax-highlighting.git
 $(if ($PreInstallDocker) { "
   # docker ce
   - export DOWNLOAD_URL='https://mirror.nju.edu.cn/docker-ce'
   # original: https://get.docker.com/
-  - wget -O- https://cdn.jsdelivr.net/gh/docker/docker-install/install.sh | sh 
+  - wget -O- https://mirrors.nju.edu.cn/github-raw/docker/docker-install/master/install.sh | sh 
   - usermod -aG docker $($GuestAdminUsername)
   - mkdir -p /home/$($GuestAdminUsername)/stacks
 " })
