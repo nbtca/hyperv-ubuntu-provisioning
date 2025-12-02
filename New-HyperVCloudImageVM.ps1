@@ -777,7 +777,7 @@ $(if ($ImageTypeAzure) { "
   - [ sh , -c , update-alternatives --set vim /usr/bin/nvim ]
   - curl -s https://install.zerotier.com | sudo bash
   # - runuser -l $($GuestAdminUsername) -c 'sh -c "`$(curl -fsSL https://raw.githubusercontent.com/coreycole/oh-my-zsh/master/tools/install.sh)"' 
-  - git clone https://mirror.nju.edu.cn/git/ohmyzsh.git /home/$($GuestAdminUsername)/.oh-my-zsh
+  - git clone --depth 1 https://mirror.nju.edu.cn/git/ohmyzsh.git /home/$($GuestAdminUsername)/.oh-my-zsh
   - cp /home/$($GuestAdminUsername)/.oh-my-zsh/templates/zshrc.zsh-template /home/$($GuestAdminUsername)/.zshrc
   - chsh -s `$(which zsh) $($GuestAdminUsername)
   - fgGreen='%{`$fg[green]%}'
@@ -788,9 +788,9 @@ $(if ($ImageTypeAzure) { "
   - runuser -l $($GuestAdminUsername) -c "echo export PROMPT=\''`${fgGreen}%n@%m`${fgReset} `${retStatus} `${fgCyan}%/`${fgReset} `${gitInfo}'\'" >> /home/$($GuestAdminUsername)/.zshrc
   - echo "source ~/.profile" >> /home/$($GuestAdminUsername)/.zshrc
   # Install zsh plugins
-  - git clone https://mirrors.nju.edu.cn/git/zsh-autosuggestions.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-autosuggestions
-  - git clone https://mirrors.nju.edu.cn/git/zsh-syntax-highlighting.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting
-  - git clone https://mirrors.nju.edu.cn/git/zsh-autocomplete.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-autocomplete
+  - git clone --depth 1 https://mirrors.nju.edu.cn/git/zsh-autosuggestions.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-autosuggestions
+  - git clone --depth 1 https://mirrors.nju.edu.cn/git/zsh-syntax-highlighting.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting
+  - git clone --depth 1 https://mirrors.nju.edu.cn/git/zsh-autocomplete.git /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins/zsh-autocomplete
   - chown -R $($GuestAdminUsername):$($GuestAdminUsername) /home/$($GuestAdminUsername)/.oh-my-zsh/custom/plugins
   - sed -i 's/plugins=(git)/plugins=(git zsh-autosuggestions zsh-syntax-highlighting zsh-autocomplete)/g' /home/$($GuestAdminUsername)/.zshrc
   # https://mirrors.nju.edu.cn/git/zsh-autocomplete.git
